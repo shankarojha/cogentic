@@ -8,14 +8,7 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
-export interface ChatMessage {
-  id: number;
-  sender: 'user' | 'bot';
-  text: string;
-  timestamp: Date;
-}
-
+import { ChatMessage } from '../interfaces/chat-message';
 @Component({
   selector: 'app-chat',
   imports: [FormsModule],
@@ -45,24 +38,28 @@ export class ChatComponent implements OnDestroy {
       sender: 'user',
       text: 'hi',
       timestamp: new Date(),
+      modelName: ""
     },
     {
       id: 2,
       sender: 'bot',
       text: 'I am a bot, and this is a simulated response.',
       timestamp: new Date(),
+      modelName: ""
     },
     {
       id: 3,
       sender: 'user',
       text: 'hi',
       timestamp: new Date(),
+      modelName: ""
     },
     {
       id: 4,
       sender: 'bot',
       text: 'I am a bot, and this is a simulated response.',
       timestamp: new Date(),
+      modelName: ""
     },
   ]);
 
