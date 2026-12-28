@@ -1,0 +1,147 @@
+import {
+  Component,
+  ElementRef,
+  ViewChild,
+  afterNextRender,
+  signal,
+  computed,
+  OnDestroy,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+export interface ChatMessage {
+  id: number;
+  sender: 'user' | 'bot';
+  text: string;
+  timestamp: Date;
+}
+
+@Component({
+  selector: 'app-chat',
+  imports: [FormsModule],
+  templateUrl: './chat.html',
+  styleUrl: './chat.scss',
+})
+export class ChatComponent implements OnDestroy {
+  @ViewChild('messagesContainer')
+  private messagesContainer?: ElementRef<HTMLDivElement>;
+
+  @ViewChild('messageInput')
+  private messageInput?: ElementRef<HTMLInputElement>;
+
+  private nextId = 5;
+  private replyTimer?: ReturnType<typeof setTimeout>;
+
+  protected readonly draft = signal('');
+  protected readonly isBotTyping = signal(false);
+
+  protected readonly canSend = computed(
+    () => this.draft().trim().length > 0 && !this.isBotTyping()
+  );
+
+  protected readonly messages = signal<ChatMessage[]>([
+    {
+      id: 1,
+      sender: 'user',
+      text: 'hi',
+      timestamp: new Date(),
+    },
+    {
+      id: 2,
+      sender: 'bot',
+      text: 'I am a bot, and this is a simulated response.',
+      timestamp: new Date(),
+    },
+    {
+      id: 3,
+      sender: 'user',
+      text: 'hi',
+      timestamp: new Date(),
+    },
+    {
+      id: 4,
+      sender: 'bot',
+      text: 'I am a bot, and this is a simulated response.',
+      timestamp: new Date(),
+    },
+  ]);
+
+  constructor() {
+    afterNextRender(() => this.scrollToBottom());
+  }
+
+  protected sendMessage(): void {
+    const text = this.draft().trim();
+    if (!text || this.isBotTyping()) {
+      return;
+    }
+
+    this.messages.update((list) => [
+      ...list,
+      {
+        id: this.nextId++,
+        sender: 'user',
+        text,
+        timestamp: new Date(),
+      },
+    ]);
+    this.draft.set('');
+    this.isBotTyping.set(true);
+    this.scrollToBottom();
+
+    this.replyTimer = setTimeout(() => {
+      this.messages.update((list) => [
+        ...list,
+        {
+          id: this.nextId++,
+          sender: 'bot',
+          text: 'I am a bot, and this is a simulated response.',
+          timestamp: new Date(),
+        },
+      ]);
+      this.isBotTyping.set(false);
+      this.scrollToBottom();
+      this.messageInput?.nativeElement.focus();
+    }, 1500);
+  }
+
+  protected onEnterPress(event: Event): void {
+    event.preventDefault();
+    this.sendMessage();
+  }
+
+  protected clearChat(): void {
+    if (this.replyTimer) {
+      clearTimeout(this.replyTimer);
+      this.replyTimer = undefined;
+    }
+    this.isBotTyping.set(false);
+    this.messages.set([
+      {
+        id: this.nextId++,
+        sender: 'bot',
+        text: 'Hello! I am Jarvis Bot. How can I assist you today?',
+        timestamp: new Date(),
+      },
+    ]);
+    this.scrollToBottom();
+  }
+
+  private scrollToBottom(): void {
+    requestAnimationFrame(() => {
+      const container = this.messagesContainer?.nativeElement;
+      if (container) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: 'smooth',
+        });
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.replyTimer) {
+      clearTimeout(this.replyTimer);
+    }
+  }
+}

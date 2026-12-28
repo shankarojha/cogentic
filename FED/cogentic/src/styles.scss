@@ -1,1 +1,12 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global Black Obsidian Theme & Base Typography */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: #000000;
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

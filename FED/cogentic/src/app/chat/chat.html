@@ -1,0 +1,174 @@
+<div
+  class="obsidian-stage relative flex min-h-dvh w-full items-center justify-center overflow-hidden p-0 sm:p-6 md:p-10"
+>
+  <!-- Soft luminous backdrops & glass refraction planes for Liquid Glass depth -->
+  <div class="glass-pane-bg glass-pane-left hidden lg:block" aria-hidden="true"></div>
+  <div class="ambient-orb orb-accent" aria-hidden="true"></div>
+  <div class="ambient-orb orb-accent-soft" aria-hidden="true"></div>
+  <div class="ambient-orb orb-deep" aria-hidden="true"></div>
+
+  <!-- Main Liquid Glass Window -->
+  <section
+    aria-label="Technyks AI Chat"
+    class="liquid-shell relative z-10 flex h-dvh w-full flex-col overflow-hidden sm:h-[min(88dvh,780px)] sm:max-w-[460px] md:max-w-[540px] lg:max-w-[680px] sm:rounded-[34px]"
+  >
+    <!-- Diagonal crystalline specular sheen -->
+    <div class="liquid-sheen pointer-events-none" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <header class="relative z-10 flex shrink-0 items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
+      <div class="flex min-w-0 items-center gap-3.5">
+        <div
+          class="liquid-chip-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white sm:h-12 sm:w-12"
+        >
+          <i class="bi bi-chat-dots-fill text-lg sm:text-xl" aria-hidden="true"></i>
+        </div>
+
+        <div class="min-w-0">
+          <h1 class="truncate text-lg font-semibold tracking-tight text-white sm:text-[22px] sm:leading-tight">
+            Cogentic Chat <p class="text-xs">by</p>Khoji Anna
+          </h1>
+          <div class="mt-0.5 flex items-center gap-2 text-xs text-white/65 sm:text-[13px]">
+            <span
+              class="inline-block h-1.5 w-1.5 rounded-full transition-colors duration-300"
+              [class.bg-[#7aa7f0]]="!isBotTyping()"
+              [class.shadow-[0_0_8px_rgba(122,167,240,0.9)]]="!isBotTyping()"
+              [class.bg-white]="isBotTyping()"
+              [class.animate-pulse]="isBotTyping()"
+              aria-hidden="true"
+            ></span>
+            <span>{{ isBotTyping() ? 'Jarvis Bot is answering...' : 'Your AI assistant' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="clearChat()"
+        title="Reset conversation"
+        aria-label="Reset conversation"
+        class="liquid-circle-btn flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/85 transition duration-200 hover:text-white active:scale-95"
+      >
+        <i class="bi bi-arrow-counterclockwise text-[17px]" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <!-- Subtle recessed glass divider -->
+    <div class="mx-4 h-px shrink-0 bg-gradient-to-r from-transparent via-white/25 to-transparent sm:mx-6"></div>
+
+    <!-- Scrollable Chat Messages -->
+    <div
+      #messagesContainer
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+      class="chat-scroll relative z-10 flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:gap-5 sm:px-6 sm:py-6"
+    >
+      @for (msg of messages(); track msg.id) {
+        @if (msg.sender === 'user') {
+          <div class="message-pop flex flex-col items-end gap-1.5">
+            <span class="pr-1.5 text-[11px] font-medium tracking-wide text-[#7aa7f0]">
+              You
+            </span>
+            <div
+              class="bubble-liquid-user max-w-[80%] rounded-[22px] rounded-tr-md px-4 py-2.5 text-[15px] leading-relaxed text-white sm:max-w-[68%] sm:px-5 sm:py-3"
+            >
+              {{ msg.text }}
+            </div>
+          </div>
+        } @else {
+          <div class="message-pop flex flex-col items-start gap-1.5">
+            <div class="flex items-center gap-1.5 pl-1">
+              <span
+                class="flex h-4 w-4 items-center justify-center rounded-full bg-white/15 text-[10px] text-white/80"
+                aria-hidden="true"
+              >
+                <i class="bi bi-stars"></i>
+              </span>
+              <span class="text-[11px] font-medium tracking-wide text-white/65">
+                Jarvis Bot
+              </span>
+            </div>
+            <div
+              class="bubble-liquid-bot max-w-[86%] rounded-[22px] rounded-tl-md px-4 py-2.5 text-[15px] leading-relaxed text-white/90 sm:max-w-[74%] sm:px-5 sm:py-3"
+            >
+              {{ msg.text }}
+            </div>
+          </div>
+        }
+      }
+
+      <!-- Animated Liquid Glass Loader while bot is answering -->
+      @if (isBotTyping()) {
+        <div
+          class="message-pop flex flex-col items-start gap-1.5"
+          role="status"
+          aria-label="Jarvis Bot is answering"
+        >
+          <div class="flex items-center gap-1.5 pl-1">
+            <span
+              class="flex h-4 w-4 items-center justify-center rounded-full bg-[#7aa7f0]/20 text-[10px] text-[#7aa7f0]"
+              aria-hidden="true"
+            >
+              <i class="bi bi-stars"></i>
+            </span>
+            <span class="text-[11px] font-medium tracking-wide text-white/65">
+              Jarvis Bot
+            </span>
+          </div>
+          <div
+            class="bubble-liquid-bot typing-shimmer flex items-center gap-3 rounded-[22px] rounded-tl-md px-4 py-3 sm:px-5 sm:py-3.5"
+          >
+            <span class="flex items-center gap-1.5" aria-hidden="true">
+              <span class="liquid-dot"></span>
+              <span class="liquid-dot"></span>
+              <span class="liquid-dot"></span>
+            </span>
+            <span class="text-xs font-medium tracking-wide text-white/75 sm:text-[13px]">
+              Thinking...
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Floating Liquid Glass Composer Dock -->
+    <footer
+      class="relative z-10 shrink-0 px-3 pt-2 pb-[max(0.9rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-2 sm:pb-5"
+    >
+      <form
+        (ngSubmit)="sendMessage()"
+        class="liquid-composer flex items-center gap-2 rounded-full p-1.5 pl-4 sm:gap-2.5 sm:p-2 sm:pl-5"
+        autocomplete="off"
+      >
+        <i class="bi bi-chat-left-text text-sm text-white/50 sm:text-base" aria-hidden="true"></i>
+
+        <input
+          #messageInput
+          type="text"
+          name="message"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          (keydown.enter)="onEnterPress($event)"
+          [disabled]="isBotTyping()"
+          placeholder="Type your message..."
+          aria-label="Type your message"
+          class="min-w-0 flex-1 bg-transparent py-2 text-base text-white placeholder-white/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 sm:text-[15px]"
+        />
+
+        <button
+          type="submit"
+          [disabled]="!canSend()"
+          [attr.aria-label]="isBotTyping() ? 'Sending message' : 'Send message'"
+          class="liquid-send-btn flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white transition duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
+        >
+          @if (isBotTyping()) {
+            <i class="bi bi-arrow-repeat animate-spin text-lg" aria-hidden="true"></i>
+          } @else {
+            <i class="bi bi-send-fill -ml-0.5 text-[15px] sm:text-base" aria-hidden="true"></i>
+          }
+        </button>
+      </form>
+    </footer>
+  </section>
+</div>
