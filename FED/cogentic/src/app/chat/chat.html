@@ -169,6 +169,11 @@
           }
         </button>
       </form>
+      @if (error() !== null) {
+        <div class="text-red-500 text-sm mt-2">
+          {{ error() }}
+        </div>
+      }
     </footer>
   </section>
 </div>

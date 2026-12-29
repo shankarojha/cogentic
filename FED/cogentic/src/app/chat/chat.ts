@@ -6,9 +6,12 @@ import {
   signal,
   computed,
   OnDestroy,
+  inject,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ChatMessage } from '../interfaces/chat-message';
+import { ChatService } from '../services/chat/chat.service';
 @Component({
   selector: 'app-chat',
   imports: [FormsModule],
@@ -16,17 +19,19 @@ import { ChatMessage } from '../interfaces/chat-message';
   styleUrl: './chat.scss',
 })
 export class ChatComponent implements OnDestroy {
+
   @ViewChild('messagesContainer')
   private messagesContainer?: ElementRef<HTMLDivElement>;
 
   @ViewChild('messageInput')
   private messageInput?: ElementRef<HTMLInputElement>;
-
   private nextId = 5;
   private replyTimer?: ReturnType<typeof setTimeout>;
 
   protected readonly draft = signal('');
   protected readonly isBotTyping = signal(false);
+  error = signal<string | null>(null);
+  private chatService = inject(ChatService)
 
   protected readonly canSend = computed(
     () => this.draft().trim().length > 0 && !this.isBotTyping()
@@ -64,42 +69,62 @@ export class ChatComponent implements OnDestroy {
   ]);
 
   constructor() {
-    afterNextRender(() => this.scrollToBottom());
+    afterNextRender(() => {
+      if (this.messages().length > 0) {
+        this.scrollToBottom();
+      }
+    });
   }
 
-  protected sendMessage(): void {
+  protected async sendMessage(): Promise<void> {
     const text = this.draft().trim();
     if (!text || this.isBotTyping()) {
       return;
     }
 
+    const newMesage: ChatMessage = {
+      id: Date.now(),
+      sender: 'user',
+      text: text,
+      timestamp: new Date()
+    }
+
     this.messages.update((list) => [
       ...list,
-      {
-        id: this.nextId++,
-        sender: 'user',
-        text,
-        timestamp: new Date(),
-      },
-    ]);
-    this.draft.set('');
-    this.isBotTyping.set(true);
-    this.scrollToBottom();
+      newMesage
+    ])
 
-    this.replyTimer = setTimeout(() => {
-      this.messages.update((list) => [
-        ...list,
-        {
-          id: this.nextId++,
-          sender: 'bot',
-          text: 'I am a bot, and this is a simulated response.',
-          timestamp: new Date(),
-        },
-      ]);
-      this.isBotTyping.set(false);
-      this.scrollToBottom();
-      this.messageInput?.nativeElement.focus();
-    }, 1500);
+    this.draft.set('');
+
+    const reply = await this.askLLM(newMesage);
+
+    // this.messages.update((list) => [
+    //   ...list,
+    //   {
+    //     id: this.nextId++,
+    //     sender: 'user',
+    //     text,
+    //     timestamp: new Date(),
+    //   },
+    // ]);
+    // this.draft.set('');
+    // this.isBotTyping.set(true);
+    // this.scrollToBottom();
+
+    // this.replyTimer = setTimeout(() => {
+    //   this.messages.update((list) => [
+    //     ...list,
+    //     {
+    //       id: this.nextId++,
+    //       sender: 'bot',
+    //       text: 'I am a bot, and this is a simulated response.',
+    //       timestamp: new Date(),
+    //     },
+    //   ]);
+    //   this.isBotTyping.set(false);
+    //   this.scrollToBottom();
+    //   this.messageInput?.nativeElement.focus();
+    // }, 1500);
   }
 
   protected onEnterPress(event: Event): void {
@@ -134,6 +159,27 @@ export class ChatComponent implements OnDestroy {
         });
       }
     });
+  }
+
+  async askLLM(message: ChatMessage): Promise<ChatMessage | null> {
+    try {
+      const reply = await this.chatService.sendMessageToLLM(message)
+      return {
+        id: this.nextId++,
+        sender: 'bot',
+        text: reply,
+        timestamp: new Date(),
+      }
+    } catch (error) {
+      if (error instanceof HttpErrorResponse) {
+        this.error.set(error.error?.message || error.message || `Request failed (${error.status})`);
+      } else {
+        this.error.set(error instanceof Error ? error.message : 'Something went wrong.');
+      }
+      return null
+    } finally {
+      this.scrollToBottom();
+    }
   }
 
   ngOnDestroy(): void {
