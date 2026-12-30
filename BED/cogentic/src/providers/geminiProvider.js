@@ -17,17 +17,26 @@ class GeminiProvider {
     });
   }
 
-  async generateResponse(prompt) {
+  async generateResponse(prompt, history = []) {
     try {
-      const response = await this.ai.generateContent({
+      const contents = [
+        ...history
+          .slice(-10)
+          .filter((m) => m?.text)
+          .map((m) => ({
+            role: m.sender === "user" ? "user" : "model",
+            parts: [{ text: m.text }],
+          })),
+        { role: "user", parts: [{ text: prompt }] },
+      ];
+
+      const response = await this.ai.models.generateContent({
         model: this.modelName,
-        input: prompt,
-        // config: {
-        //   systemInstruction: "You are a helpful assistant.",
-        //   thinkingConfig: {
-        //     thinkingBudget: 0, //disable thinking
-        //   },
-        // },
+        contents,
+        config: {
+          systemInstruction: "You are a helpful assistant.",
+          maxOutputTokens: 200,
+        },
       });
 
       return response.text;

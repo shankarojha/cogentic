@@ -3,9 +3,15 @@ import GeminiProvider from "../providers/geminiProvider.js";
 const router = express.Router();
 
 //sample router
-router.get("/chat/sendMessage", async (req, res) => {
-  const message = req.query.message;
-  const isInteraction = req.body.isInteraction || false;
+router.post("/sendMessage", async (req, res) => {
+  const message =
+    typeof req.body.message === "string"
+      ? req.body.message
+      : req.body.message?.text;
+  const isInteraction =
+    req.body.interactionMode ?? req.body.isInteraction ?? false;
+  const previousInteractionId = req.body.previousInteractionId;
+  const history = Array.isArray(req.body.history) ? req.body.history : [];
   if (!message) {
     return res.status(400).send("Message is required");
   }
@@ -16,11 +22,17 @@ router.get("/chat/sendMessage", async (req, res) => {
     );
 
     if (isInteraction) {
-      const aiResponse = await geminiAi.generateResponseInteraction(message);
-      const response = { reply: aiResponse };
+      const aiResponse = await geminiAi.generateResponseInteraction(
+        message,
+        previousInteractionId,
+      );
+      const response = {
+        reply: aiResponse.text,
+        interactionId: aiResponse.interactionId,
+      };
       res.status(200).json(response);
     } else {
-      const aiResponse = await geminiAi.generateResponse(message);
+      const aiResponse = await geminiAi.generateResponse(message, history);
       const response = { reply: aiResponse };
       res.status(200).json(response);
     }

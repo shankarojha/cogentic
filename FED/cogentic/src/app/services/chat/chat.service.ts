@@ -19,13 +19,15 @@ export class ChatService {
   async sendMessageToLLM(
     message: ChatMessage,
     interactionMode = false,
-    previousInteractionId?: string | null
+    previousInteractionId?: string | null,
+    history: ChatMessage[] = []
   ): Promise<ChatApiResponse> {
     return firstValueFrom(
       this.http.post<ChatApiResponse>(`${this.chatUrl}/sendMessage`, {
         message,
         interactionMode,
         ...(interactionMode && previousInteractionId && { previousInteractionId }),
+        ...(!interactionMode && history.length > 0 && { history }),
       })
     );
   }

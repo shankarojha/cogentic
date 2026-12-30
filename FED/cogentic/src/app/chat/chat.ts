@@ -91,6 +91,7 @@ export class ChatComponent implements OnDestroy {
       timestamp: new Date()
     }
 
+    const history = this.messages();
     this.messages.update((list) => [
       ...list,
       newMesage
@@ -101,12 +102,12 @@ export class ChatComponent implements OnDestroy {
     this.isBotTyping.set(true);
     this.scrollToBottom();
 
-    const reply = await this.askLLM(newMesage);
+    const reply = await this.askLLM(newMesage, history);
     if (reply) {
       this.messages.update((list) => [...list, reply]);
       this.scrollToBottom();
     }
-    this.messageInput?.nativeElement.focus();
+    this.focusInput();
 
     // this.messages.update((list) => [
     //   ...list,
@@ -168,6 +169,12 @@ export class ChatComponent implements OnDestroy {
     this.scrollToBottom();
   }
 
+  private focusInput(): void {
+    setTimeout(() => {
+      this.messageInput?.nativeElement.focus();
+    }, 0);
+  }
+
   private scrollToBottom(): void {
     requestAnimationFrame(() => {
       const container = this.messagesContainer?.nativeElement;
@@ -180,13 +187,17 @@ export class ChatComponent implements OnDestroy {
     });
   }
 
-  async askLLM(message: ChatMessage): Promise<ChatMessage | null> {
+  async askLLM(message: ChatMessage, history: ChatMessage[] = []): Promise<ChatMessage | null> {
     try {
       const useInteraction = this.interactionMode();
+      if (!useInteraction) {
+        this.interactionId.set(null);
+      }
       const { reply, interactionId } = await this.chatService.sendMessageToLLM(
         message,
         useInteraction,
-        this.interactionId()
+        this.interactionId(),
+        history
       );
       if (useInteraction && interactionId) {
         this.interactionId.set(interactionId);
