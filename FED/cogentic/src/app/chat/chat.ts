@@ -30,6 +30,8 @@ export class ChatComponent implements OnDestroy {
 
   protected readonly draft = signal('');
   protected readonly isBotTyping = signal(false);
+  protected readonly interactionMode = signal(false);
+  protected readonly interactionId = signal<string | null>(null);
   error = signal<string | null>(null);
   private chatService = inject(ChatService)
 
@@ -92,11 +94,19 @@ export class ChatComponent implements OnDestroy {
     this.messages.update((list) => [
       ...list,
       newMesage
-    ])
+    ]);
 
     this.draft.set('');
+    this.error.set(null);
+    this.isBotTyping.set(true);
+    this.scrollToBottom();
 
     const reply = await this.askLLM(newMesage);
+    if (reply) {
+      this.messages.update((list) => [...list, reply]);
+      this.scrollToBottom();
+    }
+    this.messageInput?.nativeElement.focus();
 
     // this.messages.update((list) => [
     //   ...list,
@@ -132,12 +142,21 @@ export class ChatComponent implements OnDestroy {
     this.sendMessage();
   }
 
+  protected onInteractionModeChange(enabled: boolean): void {
+    this.interactionMode.set(enabled);
+    if (!enabled) {
+      this.interactionId.set(null);
+    }
+  }
+
   protected clearChat(): void {
     if (this.replyTimer) {
       clearTimeout(this.replyTimer);
       this.replyTimer = undefined;
     }
     this.isBotTyping.set(false);
+    this.interactionId.set(null);
+    this.error.set(null);
     this.messages.set([
       {
         id: this.nextId++,
@@ -163,21 +182,30 @@ export class ChatComponent implements OnDestroy {
 
   async askLLM(message: ChatMessage): Promise<ChatMessage | null> {
     try {
-      const reply = await this.chatService.sendMessageToLLM(message)
+      const useInteraction = this.interactionMode();
+      const { reply, interactionId } = await this.chatService.sendMessageToLLM(
+        message,
+        useInteraction,
+        this.interactionId()
+      );
+      if (useInteraction && interactionId) {
+        this.interactionId.set(interactionId);
+      }
       return {
         id: this.nextId++,
         sender: 'bot',
         text: reply,
         timestamp: new Date(),
-      }
+      };
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
         this.error.set(error.error?.message || error.message || `Request failed (${error.status})`);
       } else {
         this.error.set(error instanceof Error ? error.message : 'Something went wrong.');
       }
-      return null
+      return null;
     } finally {
+      this.isBotTyping.set(false);
       this.scrollToBottom();
     }
   }

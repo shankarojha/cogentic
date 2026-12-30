@@ -42,15 +42,34 @@
         </div>
       </div>
 
-      <button
-        type="button"
-        (click)="clearChat()"
-        title="Reset conversation"
-        aria-label="Reset conversation"
-        class="liquid-circle-btn flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/85 transition duration-200 hover:text-white active:scale-95"
-      >
-        <i class="bi bi-arrow-counterclockwise text-[17px]" aria-hidden="true"></i>
-      </button>
+      <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <label
+          class="liquid-circle-btn flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-white/85 transition duration-200 select-none hover:text-white"
+          [class.border-[#7aa7f0]]="interactionMode()"
+          [class.text-[#7aa7f0]]="interactionMode()"
+          title="Enable Gemini Interactions API multi-turn mode"
+        >
+          <input
+            type="checkbox"
+            [checked]="interactionMode()"
+            (change)="onInteractionModeChange($any($event.target).checked)"
+            [disabled]="isBotTyping()"
+            class="h-3.5 w-3.5 cursor-pointer accent-[#7aa7f0] disabled:cursor-not-allowed"
+          />
+          <span class="hidden sm:inline">Interaction mode</span>
+          <span class="sm:hidden">Interact</span>
+        </label>
+
+        <button
+          type="button"
+          (click)="clearChat()"
+          title="Reset conversation"
+          aria-label="Reset conversation"
+          class="liquid-circle-btn flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/85 transition duration-200 hover:text-white active:scale-95"
+        >
+          <i class="bi bi-arrow-counterclockwise text-[17px]" aria-hidden="true"></i>
+        </button>
+      </div>
     </header>
 
     <!-- Subtle recessed glass divider -->

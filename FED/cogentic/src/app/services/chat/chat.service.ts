@@ -4,23 +4,29 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+export interface ChatApiResponse {
+  reply: string;
+  interactionId?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class ChatService {
-
   private chatUrl = `${environment.serverUrl}/chat`;
+  private http = inject(HttpClient);
 
-  private http = inject(HttpClient)
-
-  async sendMessageToLLM(message: ChatMessage): Promise<string> {
-    try {
-
-      const { reply } = await firstValueFrom(this.http.post<{ reply: string }>(`${this.chatUrl}/sendMessage`, { message }))
-      return reply
-
-    } catch (error) {
-      throw error;
-    }
+  async sendMessageToLLM(
+    message: ChatMessage,
+    interactionMode = false,
+    previousInteractionId?: string | null
+  ): Promise<ChatApiResponse> {
+    return firstValueFrom(
+      this.http.post<ChatApiResponse>(`${this.chatUrl}/sendMessage`, {
+        message,
+        interactionMode,
+        ...(interactionMode && previousInteractionId && { previousInteractionId }),
+      })
+    );
   }
 }
